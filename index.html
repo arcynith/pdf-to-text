@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF to Text Extractor — Ekstrak Teks dari PDF</title>
+    <meta
+      name="description"
+      content="Ekstrak teks dari file PDF langsung di browser."
+    />
+    <!-- PDF.js for extraction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --dim: #64748b;
+        --line: #e2e8f0;
+        --rose: #e11d48;
+        --rose-bg: #ffe4e6;
+        --font: "Plus Jakarta Sans", sans-serif;
+        --mono: "IBM Plex Mono", monospace;
+      }
+      body {
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: clamp(16px, 4vw, 32px);
+      }
+      .container {
+        max-width: 800px;
+        width: 100%;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        text-align: center;
+        margin-bottom: 24px;
+      }
+      .badge {
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--rose);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        display: inline-block;
+        margin-bottom: 8px;
+        background: var(--rose-bg);
+        padding: 4px 10px;
+        border-radius: 20px;
+      }
+      h1 {
+        font-size: clamp(24px, 5vw, 36px);
+        font-weight: 800;
+        letter-spacing: -0.5px;
+      }
+      h1 span {
+        color: var(--rose);
+      }
+
+      .upload-area {
+        background: var(--card);
+        border: 2px dashed var(--line);
+        border-radius: 16px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 16px;
+      }
+      .upload-area:hover,
+      .upload-area.dragover {
+        border-color: var(--rose);
+        background: var(--rose-bg);
+      }
+      .upload-icon {
+        font-size: 40px;
+        margin-bottom: 12px;
+        display: block;
+      }
+      .upload-txt {
+        font-weight: 600;
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+      .upload-sub {
+        font-size: 13px;
+        color: var(--dim);
+      }
+      input[type="file"] {
+        display: none;
+      }
+
+      .status {
+        padding: 12px 16px;
+        background: var(--rose);
+        color: #fff;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .result {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        overflow: hidden;
+        display: none;
+      }
+      .res-head {
+        padding: 12px 20px;
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .res-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .res-stat {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--dim);
+      }
+      .res-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .btn {
+        padding: 6px 14px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .btn:hover {
+        border-color: var(--rose);
+        color: var(--rose);
+      }
+
+      textarea {
+        flex: 1;
+        width: 100%;
+        min-height: 300px;
+        padding: 24px;
+        border: none;
+        font-family: var(--font);
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text);
+        outline: none;
+        resize: none;
+      }
+
+      footer {
+        text-align: center;
+        font-size: 11px;
+        color: var(--dim);
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="badge">📄 PROJECT #98 — TEKS</div>
+        <h1>PDF to <span>Text</span></h1>
+      </header>
+
+      <div
+        class="upload-area"
+        id="dropZone"
+        onclick="document.getElementById('fileInput').click()"
+      >
+        <span class="upload-icon">📑</span>
+        <div class="upload-txt">Klik atau Tarik File PDF ke sini</div>
+        <div class="upload-sub">Ukuran maksimal 10MB</div>
+        <input type="file" id="fileInput" accept="application/pdf" />
+      </div>
+
+      <div class="status" id="statusBox">
+        <span id="statusTxt">Menganalisa dokumen PDF...</span>
+        <div class="spinner"></div>
+      </div>
+
+      <div class="result" id="resBox">
+        <div class="res-head">
+          <div class="res-title">Teks Hasil Ekstrak</div>
+          <div class="res-actions">
+            <span class="res-stat" id="resStat">0 hlm</span>
+            <button class="btn" onclick="copy()">Copy</button>
+            <button class="btn" onclick="downloadTxt()">Download</button>
+          </div>
+        </div>
+        <textarea id="output" readonly></textarea>
+      </div>
+
+      <footer>&copy; 2026 PDF to Text Extractor v3.11</footer>
+    </div>
+
+    <script>
+      // pdf.js worker setup
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      const dropZone = document.getElementById("dropZone"),
+        fileInput = document.getElementById("fileInput");
+      const statusBox = document.getElementById("statusBox"),
+        statusTxt = document.getElementById("statusTxt");
+      const resBox = document.getElementById("resBox"),
+        output = document.getElementById("output"),
+        resStat = document.getElementById("resStat");
+      let currentFileName = "extracted.txt";
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+      dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("dragover");
+      });
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", () =>
+        processFile(fileInput.files[0]),
+      );
+
+      async function processFile(file) {
+        if (!file || file.type !== "application/pdf") {
+          alert("Hanya file PDF yang didukung.");
+          return;
+        }
+        currentFileName = file.name.replace(".pdf", ".txt");
+        dropZone.style.display = "none";
+        statusBox.style.display = "flex";
+        resBox.style.display = "none";
+
+        try {
+          const ab = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument(ab).promise;
+          let fullText = "";
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            statusTxt.textContent = `Mengekstrak halaman ${i} dari ${pdf.numPages}...`;
+            const page = await pdf.getPage(i);
+            const tt = await page.getTextContent();
+            const pageText = tt.items.map((s) => s.str).join(" ");
+            fullText += `--- Halaman ${i} ---\n\n${pageText}\n\n`;
+          }
+
+          output.value =
+            fullText.trim() ||
+            "Tidak ada teks yang dapat diekstrak (Mungkin dokumen berupa gambar/scan).";
+          resStat.textContent = `${pdf.numPages} hlm`;
+          statusBox.style.display = "none";
+          resBox.style.display = "flex";
+        } catch (e) {
+          console.error(e);
+          statusTxt.textContent = "Gagal memproses PDF.";
+          document.querySelector(".spinner").style.display = "none";
+          setTimeout(() => {
+            statusBox.style.display = "none";
+            dropZone.style.display = "block";
+            document.querySelector(".spinner").style.display = "block";
+          }, 2000);
+        }
+      }
+
+      function copy() {
+        navigator.clipboard.writeText(output.value);
+        alert("Disalin!");
+      }
+      function downloadTxt() {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([output.value], { type: "text/plain" }),
+        );
+        a.download = currentFileName;
+        a.click();
+      }
+    </script>
+  </body>
+</html>
